@@ -1,4 +1,3 @@
-# COMP 3105 Assignment 3
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit,logsumexp
@@ -11,11 +10,6 @@ import A3helpers as A3helpers
 def minMulDev(X, Y):
     """
     Solves the multinomial deviance minimization loss.
-    Inputs:
-        X: n x d matrix of training data (augmented)
-        Y: n x k matrix of one-hot encoded labels
-    Outputs:
-        W: d x k matrix of weights
     """
     d = X.shape[1]
     k = Y.shape[1]
@@ -32,11 +26,6 @@ def minMulDev(X, Y):
 def classify(Xtest, W):
     """
     Classifies the test data using the learned weights.
-    Inputs:
-        Xtest: m x d matrix of test data (augmented)
-        W: d x k matrix of weights
-    Outputs:
-        Yhat: m x k matrix of one-hot encoded predicted labels
     """
     k = W.shape[1]
 
@@ -47,11 +36,6 @@ def classify(Xtest, W):
 def calculateAcc(Yhat, Y):
     """
     Computes the accuracy of the predictions.
-    Inputs:
-        Yhat: m x k matrix of one-hot encoded predicted labels
-        Y: m x k matrix of one-hot encoded true labels
-    Outputs:
-        acc: accuracy (between 0 and 1)
     """
     acc = np.mean(np.argmax(Yhat, axis=1) == np.argmax(Y, axis=1))
     return acc
@@ -60,7 +44,9 @@ def calculateAcc(Yhat, Y):
 # Q2: Principal Component Analysis
 
 def PCA(X, k):
-
+    '''
+    Computes the PCA of the data points in X.
+    '''
     X = np.array(X)
     n, d = X.shape
 
@@ -76,13 +62,17 @@ def PCA(X, k):
     return U, mu
 
 def projPCA(Xtest, mu, U):
-
+    '''
+    Projects the test data onto the PCA subspace.
+    '''
     Xproj = (Xtest - mu.T) @ U.T
 
     return Xproj
 
 def kernelPCA(X, k, kernel_func):
-
+    '''
+    Computes the kernel PCA of the data points in X.
+    '''
     X = np.array(X, dtype=float)
     n, d = X.shape
 
@@ -100,7 +90,9 @@ def kernelPCA(X, k, kernel_func):
     return A 
 
 def projKernelPCA(Xtest, Xtrain, kernel_func, A):
-
+    '''
+    Projects the test data onto the kernel PCA subspace.
+    '''
     Xtest = np.array(Xtest, dtype=float)
     Xtrain = np.array(Xtrain, dtype=float)
     A = np.array(A, dtype=float)
@@ -166,14 +158,6 @@ def synClsExperimentsPCA():
 def kmeans(X, k, max_iter=1000):
     """
     Computes the k-means clustering of the data points in X.
-    Inputs:
-        X: n x d matrix of data points
-        k: number of clusters
-        max_iter: maximum number of iterations
-    Outputs:
-        Y: n x k matrix of one-hot encoded cluster assignments
-        U: k x d matrix of cluster centers
-        obj_val: final objective value
     """
     n, d = X.shape
     assert max_iter > 0 and 1 < k < n
@@ -182,7 +166,7 @@ def kmeans(X, k, max_iter=1000):
         D = cdist(X, U, metric='sqeuclidean') # Compute pairwise distance between X and U
         Y = np.eye(k)[np.argmin(D, axis=1)] # Find the new cluster assignments
         old_U = U
-        U = np.linalg.pinv(Y.T @ Y) @ Y.T @ X # Update cluster centers
+        U = np.linalg.pinv(Y) @ X # Update cluster centers
         if np.allclose(old_U, U):
             break
     obj_val = (0.5 / n) * np.sum(D.min(axis=1))
@@ -212,15 +196,6 @@ def chooseK(X, k_candidates=[2,3,4,5,6,7,8,9]):
 def kernelKmeans(X, kernel_func, k, init_Y, max_iter=1000):
     """
     Computes the kernel k-means clustering of the data points in X.
-    Inputs:
-        X: n x d matrix of data points
-        kernel_func: function to compute the kernel matrix
-        k: number of clusters
-        init_Y: n x k matrix of initial one-hot encoded cluster assignments
-        max_iter: maximum number of iterations
-    Outputs:
-        Y: n x k matrix of one-hot encoded cluster assignments
-        obj_val: final objective value
     """
 
     n, d = X.shape

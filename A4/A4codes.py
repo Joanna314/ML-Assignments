@@ -40,7 +40,7 @@ WEIGHT_DECAY = 1e-4
 # Weights for the auxiliary objectives. These are starting values, not
 # guaranteed optimal values; tune them using the assignment's evaluation data.
 DOMAIN_WEIGHT = 0.2
-UNIFORM_WEIGHT = 0.5
+UNIFORM_WEIGHT = 0.75
 
 NUM_WORKERS = 2
 SEED = 3105
@@ -112,7 +112,7 @@ def _make_shared_features() -> nn.Sequential:
     )
 
 
-def _make_branch_features() -> nn.Sequential:
+def _make_branch_features(pool_size: tuple[int, int]) -> nn.Sequential:
     return nn.Sequential(
         nn.Conv2d(64, 128, kernel_size=3, padding=1),
         nn.BatchNorm2d(128),
@@ -122,8 +122,7 @@ def _make_branch_features() -> nn.Sequential:
         nn.Conv2d(128, 192, kernel_size=3, padding=1),
         nn.BatchNorm2d(192),
         nn.ReLU(inplace=True),
-        nn.AdaptiveAvgPool2d((1, 1)),
-        nn.Flatten(),
+        nn.AdaptiveAvgPool2d(pool_size),
     )
 
 
@@ -134,12 +133,18 @@ class SmallCNN(nn.Module):
         super().__init__()
 
         self.shared_features = _make_shared_features()
-        self.class_features = _make_branch_features()
-        self.domain_features = _make_branch_features()
-        self.class_dropout = nn.Dropout(p=0.30)
+        self.class_features = _make_branch_features((4, 4))
+        self.domain_features = _make_branch_features((1, 1))
         self.domain_dropout = nn.Dropout(p=0.30)
-        self.class_head = nn.Linear(192, num_classes)
+        self.class_head = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(192 * 4 * 4, 256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(p=0.30),
+            nn.Linear(256, num_classes),
+        )
         self.domain_head = nn.Sequential(
+            nn.Flatten(),
             nn.Linear(192, 64),
             nn.ReLU(inplace=True),
             nn.Dropout(p=0.20),
@@ -150,7 +155,6 @@ class SmallCNN(nn.Module):
         shared = self.shared_features(images)
         class_representation = self.class_features(shared)
         domain_representation = self.domain_features(shared)
-        class_representation = self.class_dropout(class_representation)
         domain_representation = self.domain_dropout(domain_representation)
         class_logits = self.class_head(class_representation)
         domain_logits = self.domain_head(domain_representation).squeeze(1)

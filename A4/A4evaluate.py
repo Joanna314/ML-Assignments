@@ -21,6 +21,9 @@ from A4codes import (
     learn,
 )
 
+OOD_ACCURACY_TARGET = 0.10
+OOD_ACCURACY_PENALTY = 0.40
+
 
 def _classification_report(
     path: Path,
@@ -109,6 +112,12 @@ def _classification_report(
     }
 
 
+def _compute_score(in_accuracy: float, out_accuracy: float) -> float:
+    return in_accuracy - OOD_ACCURACY_PENALTY * abs(
+        out_accuracy - OOD_ACCURACY_TARGET
+    )
+
+
 def run_evaluation(data_root: Path) -> Dict[str, object]:
     in_train = data_root / "in-domain-train"
     out_train = data_root / "out-domain-train"
@@ -124,6 +133,16 @@ def run_evaluation(data_root: Path) -> Dict[str, object]:
     start = time.perf_counter()
     model = learn(str(in_train), str(out_train))
     training_time = time.perf_counter() - start
+    in_domain_eval = _classification_report(
+        in_eval,
+        model,
+        inspect_classes=("Desk_Lamp", "Oven", "Radio"),
+    )
+    out_domain_eval = _classification_report(out_eval, model)
+    overall_score = _compute_score(
+        float(in_domain_eval["accuracy"]),
+        float(out_domain_eval["accuracy"]),
+    )
 
     return {
         "training_time_seconds": training_time,
@@ -132,15 +151,12 @@ def run_evaluation(data_root: Path) -> Dict[str, object]:
             model,
             inspect_classes=("Desk_Lamp", "Oven", "Radio"),
         ),
-        "in_domain_eval": _classification_report(
-            in_eval,
-            model,
-            inspect_classes=("Desk_Lamp", "Oven", "Radio"),
-        ),
-        "out_domain_eval": _classification_report(out_eval, model),
+        "in_domain_eval": in_domain_eval,
+        "out_domain_eval": out_domain_eval,
         "domain_detection": compute_id_ood_metrics(
             str(in_eval), str(out_eval), model
         ),
+        "overall_score": overall_score,
     }
 
 

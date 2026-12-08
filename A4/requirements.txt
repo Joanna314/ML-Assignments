@@ -1,4 +1,7 @@
 numpy>=1.23
 Pillow>=9.0
+scikit-image>=0.20
+scikit-learn>=1.2
+opencv-python<4.12
 torch>=2.0
 torchvision>=0.15
